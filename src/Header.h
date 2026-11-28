@@ -70,4 +70,9 @@ public:
 };
 void msort(HItem*a,HItem*t,int lo,int hi);
 
+
+void treeBench(bool sorted);
+void heapBench();
+void hashBench();
+void benchmarks();
 #endif

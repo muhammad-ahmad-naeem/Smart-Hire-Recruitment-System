@@ -297,3 +297,77 @@ void msort(HItem*a,HItem*t,int lo,int hi){
     while(j<hi)t[k++]=a[j++];
     for(k=lo;k<hi;k++)a[k]=t[k];
 }
+
+
+void treeBench(bool sorted){
+    int N=3000;
+    int*keys=new int[N];
+    for(int i=0;i<N;i++)keys[i]=i+1;
+    if(!sorted){
+        for(int i=N-1;i>0;i--){int j=rnd(i+1);int t=keys[i];keys[i]=keys[j];keys[j]=t;}
+    }
+    TNode*b=0;
+    TNode*a=0;
+    for(int i=0;i<N;i++){b=bstInsert(b,keys[i],keys[i]);a=avlInsert(a,keys[i],keys[i]);}
+    cmpCount=0;
+    for(int i=1;i<=N;i++)treeSearch(b,i,i);
+    long bs=cmpCount;
+    cmpCount=0;
+    for(int i=1;i<=N;i++)treeSearch(a,i,i);
+    long as=cmpCount;
+    cout<<(sorted?"Sorted":"Random")<<" insertion of "<<N<<" keys"<<endl;
+    cout<<"  BST height: "<<calcH(b)<<" | average search steps: "<<(double)bs/N<<endl;
+    cout<<"  AVL height: "<<calcH(a)<<" | average search steps: "<<(double)as/N<<endl;
+    freeTree(b);freeTree(a);delete[]keys;
+}
+void heapBench(){
+    int N=5000;
+    HItem*base=new HItem[N];
+    HItem*w=new HItem[N];
+    HItem*t=new HItem[N];
+    for(int i=0;i<N;i++){base[i].s=rnd(10001)/100.0;base[i].exp=rnd(16);base[i].id=i+1;base[i].idx=i;}
+    for(int i=0;i<N;i++)w[i]=base[i];
+    cmpCount=0;
+    msort(w,t,0,N);
+    cout<<"Full merge sort of "<<N<<" candidates: "<<cmpCount<<" comparisons"<<endl;
+    int ks[3]={10,100,1000};
+    for(int q=0;q<3;q++){
+        for(int i=0;i<N;i++)w[i]=base[i];
+        cmpCount=0;
+        Heap hp(w,N);
+        for(int i=0;i<ks[q];i++)hp.pop();
+        cout<<"Heap top "<<ks[q]<<": "<<cmpCount<<" comparisons"<<endl;
+    }
+    delete[]base;delete[]w;delete[]t;
+}
+void hashBench(){
+    int N=5000;
+    IdTable tb;
+    int*lst=new int[N];
+    for(int i=0;i<N;i++){lst[i]=i*3+1;tb.put(lst[i],i);}
+    cmpCount=0;
+    for(int i=0;i<N;i++)tb.find(lst[i]);
+    long hs=cmpCount;
+    cmpCount=0;
+    for(int i=0;i<N;i++){
+        for(int j=0;j<N;j++){
+            cmpCount++;
+            if(lst[j]==lst[i])break;
+        }
+    }
+    long ls=cmpCount;
+    cout<<"Searching "<<N<<" IDs"<<endl;
+    cout<<"  Hash table average steps: "<<(double)hs/N<<endl;
+    cout<<"  Linear array average steps: "<<(double)ls/N<<endl;
+    delete[]lst;
+}
+
+void benchmarks(){
+    cout<<"--- BST vs AVL ---"<<endl;
+    treeBench(true);
+    treeBench(false);
+    cout<<"--- Heap top-K vs full sort ---"<<endl;
+    heapBench();
+    cout<<"--- Hash table vs linear search ---"<<endl;
+    hashBench();
+}
