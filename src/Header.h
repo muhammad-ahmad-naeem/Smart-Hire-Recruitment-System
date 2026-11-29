@@ -42,6 +42,12 @@ public:
     void add(const char*s,int idx);
     void del(const char*s,int idx);
 };
+extern CandArray arr;
+extern IdTable ids;
+extern SkillTable sk;
+extern int activeCnt;
+bool addCand(Candidate c);
+bool removeCand(int id);
 struct TNode{int key;int idx;int h;TNode*l;TNode*r;};
 TNode*newNode(int k,int i);
 bool lessThan(int k1,int i1,int k2,int i2);
@@ -58,6 +64,8 @@ TNode*rotL(TNode*x);
 TNode*bal(TNode*t);
 TNode*avlInsert(TNode*t,int k,int i);
 TNode*avlDelete(TNode*t,int k,int i);
+extern TNode*bst;
+extern TNode*avl;
 struct HItem{double s;int exp;int id;int idx;};
 bool better(const HItem&a,const HItem&b);
 class Heap{
@@ -69,8 +77,10 @@ public:
     HItem pop();
 };
 void msort(HItem*a,HItem*t,int lo,int hi);
-
-
+extern Job jobs[20];
+extern int jobCnt;
+bool hasSkill(const Candidate&c,const char*s);
+double score(const Candidate&c,const Job&j);
 void treeBench(bool sorted);
 void heapBench();
 void hashBench();

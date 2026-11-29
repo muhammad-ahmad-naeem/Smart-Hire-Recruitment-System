@@ -91,6 +91,98 @@ void salRange(){
     rangeQ(bst,lo,hi,cnt);
     cout<<cnt<<" candidate(s) found"<<endl;
 }
+void createJob(){
+    if(jobCnt==20){cout<<"Job limit reached"<<endl;return;}
+    Job&j=jobs[jobCnt];
+    cout<<"Job title (no spaces): ";
+    readWord(j.title,30);
+    j.minExp=readInt("Minimum experience (0-60): ",0,60);
+    j.minEdu=readInt("Minimum education (1=Bachelors 2=Masters 3=PhD): ",1,3);
+    j.rc=readInt("Number of required skills (1-8): ",1,8);
+    readSkills(j.req,j.rc);
+    jobCnt++;
+    cout<<"Job created with number "<<jobCnt<<endl;
+}
+void listJobs(){
+    for(int i=0;i<jobCnt;i++){
+        cout<<i+1<<". "<<jobs[i].title<<" | min exp "<<jobs[i].minExp<<" | min edu "<<eduName(jobs[i].minEdu)<<" | skills:";
+        for(int k=0;k<jobs[i].rc;k++)cout<<" "<<jobs[i].req[k];
+        cout<<endl;
+    }
+    if(jobCnt==0)cout<<"No jobs created"<<endl;
+}
+void rankJob(){
+    if(jobCnt==0){cout<<"No jobs created"<<endl;return;}
+    int j=readInt("Job number: ",1,jobCnt)-1;
+    int k=readInt("How many top candidates (1-1000): ",1,1000);
+    int cap=arr.size;
+    HItem*items=new HItem[cap+1];
+    bool*mark=new bool[cap+1];
+    for(int i=0;i<cap;i++)mark[i]=false;
+    int n=0;
+    for(int r=0;r<jobs[j].rc;r++){
+        SkNode*nd=sk.get(jobs[j].req[r]);
+        if(!nd)continue;
+        for(int q=0;q<nd->n;q++){
+            int idx=nd->idx[q];
+            if(mark[idx])continue;
+            mark[idx]=true;
+            Candidate&c=arr.data[idx];
+            items[n].s=score(c,jobs[j]);
+            items[n].exp=c.exp;
+            items[n].id=c.id;
+            items[n].idx=idx;
+            n++;
+        }
+    }
+    if(n==0){
+        cout<<"No candidate matches any required skill"<<endl;
+        delete[]items;delete[]mark;
+        return;
+    }
+    cmpCount=0;
+    Heap hp(items,n);
+    int shown=k<n?k:n;
+    cout<<"Candidates matching at least one skill: "<<n<<endl;
+    for(int i=1;i<=shown;i++){
+        HItem t=hp.pop();
+        cout<<i<<". score "<<t.s<<" | ";
+        show(arr.data[t.idx]);
+    }
+    cout<<"Heap comparisons used: "<<cmpCount<<endl;
+    delete[]items;delete[]mark;
+}
+void generate(){
+    int n=readInt("How many candidates (1-20000): ",1,20000);
+    const char*names[10]={"ali","sara","hamza","ayesha","bilal","fatima","usman","zainab","hassan","maryam"};
+    const char*pool[12]={"cpp","python","java","sql","react","js","ml","docker","git","linux","html","css"};
+    int made=0;
+    while(made<n){
+        Candidate c;
+        c.id=1000+rnd(1000000);
+        scopy(c.name,names[rnd(10)]);
+        int l=slen(c.name);
+        c.name[l++]='_';
+        char t[12];
+        int k=0;
+        int v=c.id;
+        while(v>0){t[k++]='0'+v%10;v/=10;}
+        while(k>0)c.name[l++]=t[--k];
+        c.name[l]=0;
+        c.exp=rnd(16);
+        c.edu=1+rnd(3);
+        c.sal=30+rnd(170);
+        c.sc=2+rnd(5);
+        for(int i=0;i<c.sc;i++){
+            while(true){
+                scopy(c.skills[i],pool[rnd(12)]);
+                if(!dupSkill(c.skills,i))break;
+            }
+        }
+        if(addCand(c))made++;
+    }
+    cout<<n<<" candidates generated"<<endl;
+}
 int main(){
     while(true){
         cout<<endl<<"===== SmartHire ====="<<endl;
@@ -102,6 +194,11 @@ int main(){
         cout<<"6. List all candidates (dynamic array)"<<endl;
         cout<<"7. Search by experience range (AVL)"<<endl;
         cout<<"8. Search by salary range (BST)"<<endl;
+        cout<<"9. Create job"<<endl;
+        cout<<"10. List jobs"<<endl;
+        cout<<"11. Rank candidates for a job (heap)"<<endl;
+        cout<<"12. Generate sample candidates"<<endl;
+        cout<<"13. Run benchmarks"<<endl;
         cout<<"0. Exit"<<endl;
         int ch=readInt("Choice: ",0,13);
         if(ch==0)break;
@@ -113,6 +210,11 @@ int main(){
         else if(ch==6)listAll();
         else if(ch==7)expRange();
         else if(ch==8)salRange();
+        else if(ch==9)createJob();
+        else if(ch==10)listJobs();
+        else if(ch==11)rankJob();
+        else if(ch==12)generate();
+        else if(ch==13)benchmarks();
     }
     return 0;
 }

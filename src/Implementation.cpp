@@ -1,79 +1,31 @@
 #include "header.h"
-long cmpCount = 0;
-static unsigned int seed = 12345;
-int rnd(int n)
-{
-    seed = seed * 1103515245u + 12345u;
-    return (int)((seed >> 8) % (unsigned int)n);
-}
-int slen(const char *a)
-{
-    int n = 0;
-    while (a[n])
-        n++;
-    return n;
-}
-void scopy(char *d, const char *s)
-{
-    int i = 0;
-    while (s[i])
-    {
-        d[i] = s[i];
-        i++;
-    }
-    d[i] = 0;
-}
-bool seq(const char *a, const char *b)
-{
-    int i = 0;
-    while (a[i] && b[i])
-    {
-        if (a[i] != b[i])
-            return false;
-        i++;
-    }
-    return a[i] == b[i];
-}
-void lowerStr(char *s)
-{
-    for (int i = 0; s[i]; i++)
-        if (s[i] >= 'A' && s[i] <= 'Z')
-            s[i] += 32;
-}
-void readWord(char *d, int mx)
-{
+long cmpCount=0;
+static unsigned int seed=12345;
+int rnd(int n){seed=seed*1103515245u+12345u;return (int)((seed>>8)%(unsigned int)n);}
+int slen(const char*a){int n=0;while(a[n])n++;return n;}
+void scopy(char*d,const char*s){int i=0;while(s[i]){d[i]=s[i];i++;}d[i]=0;}
+bool seq(const char*a,const char*b){int i=0;while(a[i]&&b[i]){if(a[i]!=b[i])return false;i++;}return a[i]==b[i];}
+void lowerStr(char*s){for(int i=0;s[i];i++)if(s[i]>='A'&&s[i]<='Z')s[i]+=32;}
+void readWord(char*d,int mx){
     char ch;
     cin.get(ch);
-    while (!cin.fail() && (ch == ' ' || ch == '\n' || ch == '\t' || ch == '\r'))
-        cin.get(ch);
-    int i = 0;
-    while (!cin.fail() && ch != ' ' && ch != '\n' && ch != '\t' && ch != '\r')
-    {
-        if (i < mx - 1)
-            d[i++] = ch;
+    while(!cin.fail()&&(ch==' '||ch=='\n'||ch=='\t'||ch=='\r'))cin.get(ch);
+    int i=0;
+    while(!cin.fail()&&ch!=' '&&ch!='\n'&&ch!='\t'&&ch!='\r'){
+        if(i<mx-1)d[i++]=ch;
         cin.get(ch);
     }
-    d[i] = 0;
+    d[i]=0;
 }
-int readInt(const char *p, int lo, int hi)
-{
+int readInt(const char*p,int lo,int hi){
     int x;
-    while (true)
-    {
-        cout << p;
-        cin >> x;
-        if (cin.eof())
-            return lo;
-        if (cin.fail())
-        {
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cout << "Invalid input" << endl;
-            continue;
-        }
-        if (x >= lo && x <= hi)
-            return x;
-        cout << "Enter a value between " << lo << " and " << hi << endl;
+    while(true){
+        cout<<p;
+        cin>>x;
+        if(cin.eof())return lo;
+        if(cin.fail()){cin.clear();cin.ignore(1000,'\n');cout<<"Invalid input"<<endl;continue;}
+        if(x>=lo&&x<=hi)return x;
+        cout<<"Enter a value between "<<lo<<" and "<<hi<<endl;
     }
 }
 CandArray::CandArray(){cap=4;size=0;data=new Candidate[cap];}
@@ -160,35 +112,6 @@ void SkillTable::del(const char*s,int idx){
         if(c->idx[i]==idx){c->idx[i]=c->idx[c->n-1];c->n--;return;}
     }
 }
-CandArray arr;
-IdTable ids;
-SkillTable sk;
-int activeCnt=0;
-TNode*bst=0;
-TNode*avl=0;
-bool addCand(Candidate c){
-    if(ids.find(c.id)!=-1)return false;
-    c.active=true;
-    int idx=arr.add(c);
-    ids.put(c.id,idx);
-    for(int i=0;i<c.sc;i++)sk.add(c.skills[i],idx);
-    bst=bstInsert(bst,c.sal,idx);
-    avl=avlInsert(avl,c.exp,idx);
-    activeCnt++;
-    return true;
-}
-bool removeCand(int id){
-    int idx=ids.find(id);
-    if(idx==-1)return false;
-    Candidate&c=arr.data[idx];
-    ids.remove(id);
-    for(int i=0;i<c.sc;i++)sk.del(c.skills[i],idx);
-    bst=bstDelete(bst,c.sal,idx);
-    avl=avlDelete(avl,c.exp,idx);
-    c.active=false;
-    activeCnt--;
-    return true;
-}
 TNode*newNode(int k,int i){TNode*n=new TNode;n->key=k;n->idx=i;n->h=1;n->l=0;n->r=0;return n;}
 bool lessThan(int k1,int i1,int k2,int i2){return k1<k2||(k1==k2&&i1<i2);}
 TNode*minNode(TNode*t){while(t->l)t=t->l;return t;}
@@ -221,7 +144,6 @@ TNode*bstDelete(TNode*t,int k,int i){
     else t->r=bstDelete(t->r,k,i);
     return t;
 }
-
 int ht(TNode*t){return t?t->h:0;}
 void upd(TNode*t){int a=ht(t->l);int b=ht(t->r);t->h=(a>b?a:b)+1;}
 TNode*rotR(TNode*y){TNode*x=y->l;y->l=x->r;x->r=y;upd(y);upd(x);return x;}
@@ -297,8 +219,49 @@ void msort(HItem*a,HItem*t,int lo,int hi){
     while(j<hi)t[k++]=a[j++];
     for(k=lo;k<hi;k++)a[k]=t[k];
 }
-
-
+CandArray arr;
+IdTable ids;
+SkillTable sk;
+int activeCnt=0;
+TNode*bst=0;
+TNode*avl=0;
+Job jobs[20];
+int jobCnt=0;
+bool addCand(Candidate c){
+    if(ids.find(c.id)!=-1)return false;
+    c.active=true;
+    int idx=arr.add(c);
+    ids.put(c.id,idx);
+    for(int i=0;i<c.sc;i++)sk.add(c.skills[i],idx);
+    bst=bstInsert(bst,c.sal,idx);
+    avl=avlInsert(avl,c.exp,idx);
+    activeCnt++;
+    return true;
+}
+bool removeCand(int id){
+    int idx=ids.find(id);
+    if(idx==-1)return false;
+    Candidate&c=arr.data[idx];
+    ids.remove(id);
+    for(int i=0;i<c.sc;i++)sk.del(c.skills[i],idx);
+    bst=bstDelete(bst,c.sal,idx);
+    avl=avlDelete(avl,c.exp,idx);
+    c.active=false;
+    activeCnt--;
+    return true;
+}
+bool hasSkill(const Candidate&c,const char*s){
+    for(int i=0;i<c.sc;i++)if(seq(c.skills[i],s))return true;
+    return false;
+}
+double score(const Candidate&c,const Job&j){
+    int m=0;
+    for(int i=0;i<j.rc;i++)if(hasSkill(c,j.req[i]))m++;
+    double sks=50.0*m/j.rc;
+    double ex=j.minExp>0?(c.exp>=j.minExp?30.0:30.0*c.exp/j.minExp):30.0;
+    double ed=c.edu>=j.minEdu?20.0:20.0*c.edu/j.minEdu;
+    return sks+ex+ed;
+}
 void treeBench(bool sorted){
     int N=3000;
     int*keys=new int[N];
@@ -361,7 +324,6 @@ void hashBench(){
     cout<<"  Linear array average steps: "<<(double)ls/N<<endl;
     delete[]lst;
 }
-
 void benchmarks(){
     cout<<"--- BST vs AVL ---"<<endl;
     treeBench(true);
