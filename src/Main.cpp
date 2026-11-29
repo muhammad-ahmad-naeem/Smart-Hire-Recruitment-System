@@ -152,8 +152,7 @@ void rankJob(){
     cout<<"Heap comparisons used: "<<cmpCount<<endl;
     delete[]items;delete[]mark;
 }
-void generate(){
-    int n=readInt("How many candidates (1-20000): ",1,20000);
+void genN(int n){
     const char*names[10]={"ali","sara","hamza","ayesha","bilal","fatima","usman","zainab","hassan","maryam"};
     const char*pool[12]={"cpp","python","java","sql","react","js","ml","docker","git","linux","html","css"};
     int made=0;
@@ -181,9 +180,204 @@ void generate(){
         }
         if(addCand(c))made++;
     }
+}
+void generate(){
+    int n=readInt("How many candidates (1-20000): ",1,20000);
+    genN(n);
     cout<<n<<" candidates generated"<<endl;
 }
-int main(){
+char ln[4096];
+int lp=0;
+bool getLine(){
+    int n=0;
+    char ch;
+    while(cin.get(ch)){
+        if(ch=='\n')break;
+        if(n<4095)ln[n++]=ch;
+    }
+    ln[n]=0;
+    lp=0;
+    return n>0||!cin.eof();
+}
+bool tok(char*d,int mx){
+    while(ln[lp]==' '||ln[lp]=='\t'||ln[lp]=='\r')lp++;
+    if(!ln[lp])return false;
+    int i=0;
+    while(ln[lp]&&ln[lp]!=' '&&ln[lp]!='\t'&&ln[lp]!='\r'){
+        if(i<mx-1)d[i++]=ln[lp];
+        lp++;
+    }
+    d[i]=0;
+    return true;
+}
+bool tint(int&x){
+    char b[24];
+    if(!tok(b,24))return false;
+    long v=0;
+    for(int i=0;b[i];i++){
+        if(b[i]<'0'||b[i]>'9'||v>200000000)return false;
+        v=v*10+(b[i]-'0');
+    }
+    x=(int)v;
+    return true;
+}
+void pf(const Candidate&c){
+    cout<<c.id<<"|"<<c.name<<"|"<<c.exp<<"|"<<c.edu<<"|"<<c.sal<<"|";
+    for(int i=0;i<c.sc;i++)cout<<(i?",":"")<<c.skills[i];
+    cout<<"\n";
+}
+bool apiCand(Candidate&c){
+    if(!tok(c.name,30)||!tint(c.exp)||!tint(c.edu)||!tint(c.sal)||!tint(c.sc))return false;
+    if(c.exp>60||c.edu<1||c.edu>3||c.sal<1||c.sal>10000||c.sc<1||c.sc>8)return false;
+    for(int i=0;i<c.sc;i++){
+        if(!tok(c.skills[i],20))return false;
+        lowerStr(c.skills[i]);
+        if(dupSkill(c.skills,i))return false;
+    }
+    return true;
+}
+void rangeP(TNode*t,int lo,int hi,int&cnt){
+    if(!t)return;
+    if(t->key>=lo)rangeP(t->l,lo,hi,cnt);
+    if(t->key>=lo&&t->key<=hi){cout<<"C|";pf(arr.data[t->idx]);cnt++;}
+    if(t->key<=hi)rangeP(t->r,lo,hi,cnt);
+}
+void parts(const Candidate&c,const Job&j,double&a,double&b,double&d){
+    int m=0;
+    for(int i=0;i<j.rc;i++)if(hasSkill(c,j.req[i]))m++;
+    a=50.0*m/j.rc;
+    b=j.minExp>0?(c.exp>=j.minExp?30.0:30.0*c.exp/j.minExp):30.0;
+    d=c.edu>=j.minEdu?20.0:20.0*c.edu/j.minEdu;
+}
+void apiRank(int j,int k){
+    int cap=arr.size;
+    HItem*items=new HItem[cap+1];
+    bool*mark=new bool[cap+1];
+    for(int i=0;i<cap;i++)mark[i]=false;
+    int n=0;
+    for(int r=0;r<jobs[j].rc;r++){
+        SkNode*nd=sk.get(jobs[j].req[r]);
+        if(!nd)continue;
+        for(int q=0;q<nd->n;q++){
+            int idx=nd->idx[q];
+            if(mark[idx])continue;
+            mark[idx]=true;
+            Candidate&c=arr.data[idx];
+            items[n].s=score(c,jobs[j]);
+            items[n].exp=c.exp;
+            items[n].id=c.id;
+            items[n].idx=idx;
+            n++;
+        }
+    }
+    cmpCount=0;
+    Heap hp(items,n);
+    int shown=k<n?k:n;
+    for(int i=1;i<=shown;i++){
+        HItem t=hp.pop();
+        double a,b,d;
+        parts(arr.data[t.idx],jobs[j],a,b,d);
+        cout<<"R|"<<i<<"|"<<t.s<<"|"<<a<<"|"<<b<<"|"<<d<<"|";
+        pf(arr.data[t.idx]);
+    }
+    cout<<"H|"<<n<<"|"<<cmpCount<<"\n";
+    delete[]items;delete[]mark;
+}
+void apiMode(){
+    char cmd[20];
+    while(getLine()){
+        if(!tok(cmd,20))continue;
+        int a=0,b=0;
+        if(seq(cmd,"ADD")||seq(cmd,"UPD")){
+            Candidate c;
+            if(!tint(c.id)||c.id<1||!apiCand(c))cout<<"ERR invalid input\n";
+            else if(seq(cmd,"ADD")){
+                if(addCand(c))cout<<"OK\n";
+                else cout<<"ERR id exists\n";
+            }
+            else if(ids.find(c.id)==-1)cout<<"ERR not found\n";
+            else{removeCand(c.id);addCand(c);cout<<"OK\n";}
+        }
+        else if(seq(cmd,"DEL")){
+            if(!tint(a))cout<<"ERR invalid input\n";
+            else if(removeCand(a))cout<<"OK\n";
+            else cout<<"ERR not found\n";
+        }
+        else if(seq(cmd,"GET")){
+            if(!tint(a))cout<<"ERR invalid input\n";
+            else if(ids.find(a)==-1)cout<<"ERR not found\n";
+            else{cout<<"C|";pf(arr.data[ids.find(a)]);}
+        }
+        else if(seq(cmd,"LIST")){
+            int off=0,lim=50;
+            tint(off);tint(lim);
+            cout<<"T|"<<activeCnt<<"\n";
+            int seen=0,shown=0;
+            for(int i=0;i<arr.size&&shown<lim;i++){
+                if(!arr.data[i].active)continue;
+                if(seen++>=off){cout<<"C|";pf(arr.data[i]);shown++;}
+            }
+        }
+        else if(seq(cmd,"SKILL")){
+            char s[20];
+            if(!tok(s,20))cout<<"ERR invalid input\n";
+            else{
+                lowerStr(s);
+                SkNode*nd=sk.get(s);
+                for(int i=0;nd&&i<nd->n;i++){cout<<"C|";pf(arr.data[nd->idx[i]]);}
+            }
+        }
+        else if(seq(cmd,"EXP")||seq(cmd,"SAL")){
+            if(!tint(a)||!tint(b))cout<<"ERR invalid input\n";
+            else{
+                int cnt=0;
+                rangeP(seq(cmd,"EXP")?avl:bst,a,b,cnt);
+            }
+        }
+        else if(seq(cmd,"STATS")){
+            int distinct=0;
+            for(int i=0;i<53;i++)for(SkNode*s=sk.b[i];s;s=s->next)if(s->n>0)distinct++;
+            cout<<"S|"<<activeCnt<<"|"<<jobCnt<<"|"<<distinct<<"|"<<calcH(avl)<<"|"<<calcH(bst)<<"\n";
+        }
+        else if(seq(cmd,"JOB")){
+            if(jobCnt==20)cout<<"ERR job limit reached\n";
+            else{
+                Job&j=jobs[jobCnt];
+                bool ok=tok(j.title,30)&&tint(j.minExp)&&tint(j.minEdu)&&tint(j.rc)&&j.minExp<=60&&j.minEdu>=1&&j.minEdu<=3&&j.rc>=1&&j.rc<=8;
+                for(int i=0;ok&&i<j.rc;i++){
+                    if(!tok(j.req[i],20)){ok=false;break;}
+                    lowerStr(j.req[i]);
+                    if(dupSkill(j.req,i))ok=false;
+                }
+                if(ok){jobCnt++;cout<<"OK|"<<jobCnt<<"\n";}
+                else cout<<"ERR invalid input\n";
+            }
+        }
+        else if(seq(cmd,"JOBS")){
+            for(int i=0;i<jobCnt;i++){
+                cout<<"J|"<<i+1<<"|"<<jobs[i].title<<"|"<<jobs[i].minExp<<"|"<<jobs[i].minEdu<<"|";
+                for(int k=0;k<jobs[i].rc;k++)cout<<(k?",":"")<<jobs[i].req[k];
+                cout<<"\n";
+            }
+        }
+        else if(seq(cmd,"RANK")){
+            if(!tint(a)||!tint(b)||a<1||a>jobCnt||b<1||b>1000)cout<<"ERR invalid input\n";
+            else apiRank(a-1,b);
+        }
+        else if(seq(cmd,"GEN")){
+            if(tint(a)&&a>=1&&a<=20000){genN(a);cout<<"OK|"<<a<<"\n";}
+            else cout<<"ERR invalid input\n";
+        }
+        else if(seq(cmd,"BENCH"))benchmarks();
+        else cout<<"ERR unknown command\n";
+        cout<<"END"<<endl;
+    }
+}
+int main(int argc,char**argv){
+    if(argc>1&&seq(argv[1],"--api")){
+        apiMode();
+        return 0;
+    }
     while(true){
         cout<<endl<<"===== SmartHire ====="<<endl;
         cout<<"1. Add candidate"<<endl;
